@@ -2,23 +2,90 @@
 
 A collection of standalone scripts (shell, Node.js, etc.) designed to be added to your `$PATH` for quick command-line access. Includes tools for AI-powered image and video generation.
 
-## Quick Setup
+## Getting Started
 
-Run the setup script to automatically configure everything:
+### 1. Clone the Repository
 
 ```bash
+git clone https://github.com/phenixcoder/ai-toolkit.git
 cd ai-toolkit
+```
+
+### 2. Run the Setup Script
+
+```bash
 ./bin/setup
 ```
 
 This will:
+- Detect your shell (Bash, Zsh, Fish, etc.)
 - Add `ai-toolkit/bin` to your `$PATH`
-- Create `~/.config/ai-toolkit/config.env` for API keys
+- Create `~/.config/ai-toolkit/config.env` for storing API keys
 - Make all scripts executable
 
-Then reload your shell:
+### 3. Reload Your Shell
+
+Apply the changes by reloading your shell configuration:
+
 ```bash
-source ~/.bashrc  # or ~/.zshrc
+source ~/.bashrc  # For Bash
+# OR
+source ~/.zshrc   # For Zsh
+```
+
+### 4. Add Your API Keys
+
+Edit the configuration file to add your API keys:
+
+```bash
+nano ~/.config/ai-toolkit/config.env
+```
+
+Add the following API keys:
+- **Google Gemini API Key**: Get from https://aistudio.google.com/app/apikey
+- **Veo 3.1 API Key**: Get from your Veo 3.1 provider
+
+```bash
+GOOGLE_API_KEY=your_google_api_key_here
+VEO3_API_KEY=your_veo3_api_key_here
+```
+
+### 5. Verify Installation
+
+Test that everything is working:
+
+```bash
+# Check if tools are accessible
+genimage --help
+genvideo --help
+```
+
+### 6. Start Creating!
+
+Now you're ready to use the tools:
+
+```bash
+# Generate an image
+genimage "A beautiful sunset over the ocean"
+
+# Generate a video
+genvideo "A drone flying through a forest"
+```
+
+## Quick Setup (Alternative)
+
+If you prefer manual setup, run:
+
+```bash
+cd ai-toolkit
+export PATH="$PATH:$(pwd)/bin"
+```
+
+Then create the config file manually:
+
+```bash
+mkdir -p ~/.config/ai-toolkit
+cp config.env.example ~/.config/ai-toolkit/config.env  # If available
 ```
 
 ## Installation (Manual)
