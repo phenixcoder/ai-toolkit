@@ -1,0 +1,150 @@
+#!/bin/bash
+
+# GenImage - Generate images from prompts using Google Gemini
+# Uses Google Gemini 2.0 Flash model with vision capabilities
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOLKIT_DIR="$(dirname "$SCRIPT_DIR")"
+CONFIG_FILE="${HOME}/.config/ai-toolkit/config.env"
+
+# Load configuration
+if [[ ! -f "$CONFIG_FILE" ]]; then
+    echo "❌ Error: Config file not found at $CONFIG_FILE"
+    echo "Run 'setup' first to initialize the toolkit"
+    exit 1
+fi
+
+source "$CONFIG_FILE"
+
+if [[ -z "$GOOGLE_API_KEY" ]]; then
+    echo "❌ Error: GOOGLE_API_KEY not set in $CONFIG_FILE"
+    exit 1
+fi
+
+# Show help
+show_help() {
+    cat << 'EOF'
+GenImage - Generate images from prompts using Google Gemini
+
+Usage:
+  genimage [options] <prompt>
+
+Options:
+  -h, --help              Show this help message
+  -o, --output FILE       Output file path (default: image_<timestamp>.png)
+  -m, --model MODEL       Model to use (default: gemini-2.0-flash)
+  -s, --size SIZE         Image size: small, medium, large (default: medium)
+  --width WIDTH           Custom width (requires --height)
+  --height HEIGHT         Custom height (requires --width)
+
+Examples:
+  genimage "A sunset over mountains"
+  genimage -o my_image.png "A cute cat wearing sunglasses"
+  genimage --size large "A futuristic city skyline"
+
+Note:
+  - Requires GOOGLE_API_KEY to be set in ~/.config/ai-toolkit/config.env
+  - Get API key from: https://aistudio.google.com/app/apikey
+EOF
+}
+
+# Parse arguments
+OUTPUT_FILE=""
+MODEL="gemini-2.0-flash"
+WIDTH=""
+HEIGHT=""
+PROMPT=""
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        -o|--output)
+            OUTPUT_FILE="$2"
+            shift 2
+            ;;
+        -m|--model)
+            MODEL="$2"
+            shift 2
+            ;;
+        -s|--size)
+            case $2 in
+                small) WIDTH=512; HEIGHT=512 ;;
+                medium) WIDTH=768; HEIGHT=768 ;;
+                large) WIDTH=1024; HEIGHT=1024 ;;
+                *) echo "Invalid size: $2"; exit 1 ;;
+            esac
+            shift 2
+            ;;
+        --width)
+            WIDTH="$2"
+            shift 2
+            ;;
+        --height)
+            HEIGHT="$2"
+            shift 2
+            ;;
+        *)
+            PROMPT="$1"
+            shift
+            ;;
+    esac
+done
+
+# Validate prompt
+if [[ -z "$PROMPT" ]]; then
+    echo "❌ Error: Prompt is required"
+    show_help
+    exit 1
+fi
+
+# Set default output file
+if [[ -z "$OUTPUT_FILE" ]]; then
+    TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+    OUTPUT_FILE="image_${TIMESTAMP}.png"
+fi
+
+# Set default dimensions
+if [[ -z "$WIDTH" ]]; then
+    WIDTH=768
+    HEIGHT=768
+fi
+
+# Create output directory if needed
+OUTPUT_DIR=$(dirname "$OUTPUT_FILE")
+mkdir -p "$OUTPUT_DIR"
+
+echo "🎨 Generating image with Gemini..."
+echo "Prompt: $PROMPT"
+echo "Model: $MODEL"
+echo "Size: ${WIDTH}x${HEIGHT}"
+echo "Output: $OUTPUT_FILE"
+echo ""
+
+# Call Google Gemini API to generate image
+# Note: Gemini 2.0 Flash doesn't directly generate images, but can describe/enhance prompts
+# For actual image generation, we'll use a Node.js helper script
+HELPER_SCRIPT="$TOOLKIT_DIR/node-scripts/genimage-helper.js"
+
+if [[ ! -f "$HELPER_SCRIPT" ]]; then
+    echo "❌ Error: Helper script not found at $HELPER_SCRIPT"
+    echo "Please ensure all node-scripts are properly installed"
+    exit 1
+fi
+
+# Call the Node.js helper
+node "$HELPER_SCRIPT" \
+    --api-key "$GOOGLE_API_KEY" \
+    --prompt "$PROMPT" \
+    --output "$OUTPUT_FILE" \
+    --width "$WIDTH" \
+    --height "$HEIGHT" \
+    --model "$MODEL"
+
+echo ""
+echo "✅ Image generated successfully!"
+echo "📁 Saved to: $(cd "$(dirname "$OUTPUT_FILE")" && pwd)/$(basename "$OUTPUT_FILE")"

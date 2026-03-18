@@ -1,13 +1,32 @@
 # ai-toolkit
 
-A collection of standalone scripts (shell, Node.js, etc.) designed to be added to your `$PATH` for quick command-line access.
+A collection of standalone scripts (shell, Node.js, etc.) designed to be added to your `$PATH` for quick command-line access. Includes tools for AI-powered image and video generation.
 
-## Installation
+## Quick Setup
+
+Run the setup script to automatically configure everything:
+
+```bash
+cd ai-toolkit
+./bin/setup
+```
+
+This will:
+- Add `ai-toolkit/bin` to your `$PATH`
+- Create `~/.config/ai-toolkit/config.env` for API keys
+- Make all scripts executable
+
+Then reload your shell:
+```bash
+source ~/.bashrc  # or ~/.zshrc
+```
+
+## Installation (Manual)
 
 Clone this repository and add it to your `$PATH`:
 
 ```bash
-git clone https://github.com/yourusername/ai-toolkit.git
+git clone https://github.com/phenixcoder/ai-toolkit.git
 export PATH="$PATH:$(cd ai-toolkit && pwd)/bin"
 ```
 
@@ -17,23 +36,129 @@ Or add to your shell profile (~/.bashrc, ~/.zshrc, etc.):
 export PATH="$PATH:/path/to/ai-toolkit/bin"
 ```
 
-## Scripts
+## Available Tools
 
-### Shell Scripts
-- Located in `bin/` directory
-- Make scripts executable: `chmod +x bin/*.sh`
+### 1. **setup** - Configuration Tool
 
-### Node.js Scripts
-- Located in `node-scripts/` directory
-- Require Node.js to be installed
+Initializes the toolkit and sets up your environment.
+
+```bash
+setup
+```
+
+Features:
+- Automatically detects your shell (Bash, Zsh, etc.)
+- Adds toolkit to `$PATH`
+- Creates configuration directory
+- Makes all scripts executable
+
+### 2. **genimage** - Image Generation
+
+Generate images from text prompts using Google Gemini.
+
+```bash
+genimage [options] <prompt>
+```
+
+**Options:**
+- `-h, --help` - Show help message
+- `-o, --output FILE` - Output file path (default: `image_<timestamp>.png`)
+- `-m, --model MODEL` - Model to use (default: `gemini-2.0-flash`)
+- `-s, --size SIZE` - Image size: `small` (512x512), `medium` (768x768), `large` (1024x1024)
+- `--width WIDTH` - Custom width (requires `--height`)
+- `--height HEIGHT` - Custom height (requires `--width`)
+
+**Examples:**
+```bash
+# Basic usage
+genimage "A sunset over mountains"
+
+# With custom output and size
+genimage -o my_image.png -s large "A futuristic city skyline"
+
+# Custom dimensions
+genimage --width 1920 --height 1080 "A cat wearing sunglasses"
+```
+
+**Requirements:**
+- Google Gemini API key (get from: https://aistudio.google.com/app/apikey)
+- Add `GOOGLE_API_KEY` to `~/.config/ai-toolkit/config.env`
+
+### 3. **genvideo** - Video Generation
+
+Generate videos from text prompts using Veo 3.1.
+
+```bash
+genvideo [options] <prompt>
+```
+
+**Options:**
+- `-h, --help` - Show help message
+- `-o, --output FILE` - Output file path (default: `video_<timestamp>.mp4`)
+- `-d, --duration SECS` - Video duration in seconds (default: 10, max: 60)
+- `-f, --fps FPS` - Frames per second (default: 24)
+- `-q, --quality QUALITY` - Quality level: `low`, `medium`, `high` (default: high)
+- `--aspect RATIO` - Aspect ratio: `16:9`, `9:16`, `1:1` (default: 16:9)
+
+**Examples:**
+```bash
+# Basic usage
+genvideo "A drone flying over a city"
+
+# With custom duration and quality
+genvideo -o my_video.mp4 -d 15 -q high "A sunset timelapse"
+
+# Portrait mode
+genvideo --aspect 9:16 "A cat running through a field"
+```
+
+**Requirements:**
+- Veo 3.1 API key
+- Add `VEO3_API_KEY` to `~/.config/ai-toolkit/config.env`
+- Note: Video generation is computationally intensive and may take several minutes
+
+## Configuration
+
+Edit `~/.config/ai-toolkit/config.env` to add your API keys:
+
+```bash
+# Google Gemini API Key (for image generation)
+# Get it from: https://aistudio.google.com/app/apikey
+GOOGLE_API_KEY=your_key_here
+
+# Veo3.1 API Key (for video generation)
+VEO3_API_KEY=your_key_here
+```
+
+## Directory Structure
+
+```
+ai-toolkit/
+├── bin/
+│   ├── setup          # Setup script (adds toolkit to $PATH)
+│   ├── genimage       # Image generation script
+│   └── genvideo       # Video generation script
+├── node-scripts/
+│   ├── genimage-helper.js   # Backend for image generation
+│   └── genvideo-helper.js   # Backend for video generation
+└── README.md
+```
 
 ## Development
 
 To add new scripts:
-1. Create your script in the appropriate directory
-2. Make it executable: `chmod +x`
-3. Test it locally
-4. Update this README
+1. Create your script in `bin/` (for shell) or `node-scripts/` (for Node.js)
+2. Make it executable: `chmod +x script-name`
+3. Add shebang at the top (`#!/bin/bash` or `#!/usr/bin/env node`)
+4. Test locally
+5. Update this README
+6. Commit and push
+
+## Requirements
+
+- Bash or Zsh shell
+- Node.js (for helper scripts)
+- API keys for the services (Google Gemini, Veo 3.1)
 
 ## License
 

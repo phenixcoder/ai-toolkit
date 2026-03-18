@@ -1,0 +1,150 @@
+#!/bin/bash
+
+# GenVideo - Generate videos from prompts using Veo 3.1
+# Uses Google's Veo 3.1 model for high-quality video generation
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOLKIT_DIR="$(dirname "$SCRIPT_DIR")"
+CONFIG_FILE="${HOME}/.config/ai-toolkit/config.env"
+
+# Load configuration
+if [[ ! -f "$CONFIG_FILE" ]]; then
+    echo "❌ Error: Config file not found at $CONFIG_FILE"
+    echo "Run 'setup' first to initialize the toolkit"
+    exit 1
+fi
+
+source "$CONFIG_FILE"
+
+if [[ -z "$VEO3_API_KEY" ]]; then
+    echo "❌ Error: VEO3_API_KEY not set in $CONFIG_FILE"
+    exit 1
+fi
+
+# Show help
+show_help() {
+    cat << 'EOF'
+GenVideo - Generate videos from prompts using Veo 3.1
+
+Usage:
+  genvideo [options] <prompt>
+
+Options:
+  -h, --help              Show this help message
+  -o, --output FILE       Output file path (default: video_<timestamp>.mp4)
+  -d, --duration SECS     Video duration in seconds (default: 10, max: 60)
+  -f, --fps FPS           Frames per second (default: 24)
+  -q, --quality QUALITY   Quality: low, medium, high (default: high)
+  --aspect RATIO          Aspect ratio: 16:9, 9:16, 1:1 (default: 16:9)
+
+Examples:
+  genvideo "A sunset over mountains"
+  genvideo -o my_video.mp4 -d 15 "A drone flying over a city"
+  genvideo --quality high --aspect 9:16 "A cat running through a field"
+
+Note:
+  - Requires VEO3_API_KEY to be set in ~/.config/ai-toolkit/config.env
+  - Get API key from Google's Veo 3.1 API documentation
+  - Video generation is computationally intensive and may take several minutes
+EOF
+}
+
+# Parse arguments
+OUTPUT_FILE=""
+DURATION=10
+FPS=24
+QUALITY="high"
+ASPECT_RATIO="16:9"
+PROMPT=""
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        -o|--output)
+            OUTPUT_FILE="$2"
+            shift 2
+            ;;
+        -d|--duration)
+            DURATION="$2"
+            shift 2
+            ;;
+        -f|--fps)
+            FPS="$2"
+            shift 2
+            ;;
+        -q|--quality)
+            QUALITY="$2"
+            shift 2
+            ;;
+        --aspect)
+            ASPECT_RATIO="$2"
+            shift 2
+            ;;
+        *)
+            PROMPT="$1"
+            shift
+            ;;
+    esac
+done
+
+# Validate prompt
+if [[ -z "$PROMPT" ]]; then
+    echo "❌ Error: Prompt is required"
+    show_help
+    exit 1
+fi
+
+# Validate duration
+if [[ $DURATION -gt 60 ]]; then
+    echo "❌ Error: Maximum duration is 60 seconds"
+    exit 1
+fi
+
+# Set default output file
+if [[ -z "$OUTPUT_FILE" ]]; then
+    TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+    OUTPUT_FILE="video_${TIMESTAMP}.mp4"
+fi
+
+# Create output directory if needed
+OUTPUT_DIR=$(dirname "$OUTPUT_FILE")
+mkdir -p "$OUTPUT_DIR"
+
+echo "🎬 Generating video with Veo 3.1..."
+echo "Prompt: $PROMPT"
+echo "Duration: ${DURATION}s"
+echo "FPS: $FPS"
+echo "Quality: $QUALITY"
+echo "Aspect Ratio: $ASPECT_RATIO"
+echo "Output: $OUTPUT_FILE"
+echo ""
+echo "⏳ This may take several minutes..."
+echo ""
+
+# Call the Node.js helper
+HELPER_SCRIPT="$TOOLKIT_DIR/node-scripts/genvideo-helper.js"
+
+if [[ ! -f "$HELPER_SCRIPT" ]]; then
+    echo "❌ Error: Helper script not found at $HELPER_SCRIPT"
+    echo "Please ensure all node-scripts are properly installed"
+    exit 1
+fi
+
+# Call the Node.js helper
+node "$HELPER_SCRIPT" \
+    --api-key "$VEO3_API_KEY" \
+    --prompt "$PROMPT" \
+    --output "$OUTPUT_FILE" \
+    --duration "$DURATION" \
+    --fps "$FPS" \
+    --quality "$QUALITY" \
+    --aspect "$ASPECT_RATIO"
+
+echo ""
+echo "✅ Video generated successfully!"
+echo "📁 Saved to: $(cd "$(dirname "$OUTPUT_FILE")" && pwd)/$(basename "$OUTPUT_FILE")"
